@@ -1,1 +1,1 @@
-this a private file for accuracy box in english is a kind of leitner box
+this is a private file for accuracy leitner box
