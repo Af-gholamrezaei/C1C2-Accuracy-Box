@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="Accuracy Box: a spaced-repetition trainer for fixing English mistakes. Pick mistakes by unit, lesson, category, box or status, practise them in mixed rounds with hints, and track accuracy, box progress and imported CSV card files.">
+<title>Accuracy Box</title>
+<style>
+:root{--bg:#eef2f6;--panel:#fff;--ink:#1b2a3a;--mute:#5b6b7c;--line:#cfd8e2;--accent:#0f6d8c;--onacc:#fff;--ok:#1d7a46;--okbg:#e2f3e8;--bad:#b3392b;--badbg:#fbe7e3;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121b26;--panel:#1b2837;--ink:#e6edf5;--mute:#9db0c3;--line:#2f4155;--accent:#59b6d6;--onacc:#0d1a24;--ok:#7bd69f;--okbg:#17382a;--bad:#f09483;--badbg:#3d2420;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121b26;--panel:#1b2837;--ink:#e6edf5;--mute:#9db0c3;--line:#2f4155;--accent:#59b6d6;--onacc:#0d1a24;--ok:#7bd69f;--okbg:#17382a;--bad:#f09483;--badbg:#3d2420;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+h1{font:600 26px/1.2 Georgia,"Times New Roman",serif;margin:0 0 4px}
+h3{font:600 18px Georgia,"Times New Roman",serif;margin:14px 0 6px}
+.sub{color:var(--mute);margin:0 0 18px;font-size:14px}
+nav{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+nav button{flex:1 1 auto;padding:10px 6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;font:inherit;font-size:14px;cursor:pointer}
+nav button[aria-pressed="true"]{background:var(--accent);color:var(--onacc);border-color:var(--accent)}
+.boxes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:16px}
+.bx{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 4px;text-align:center}
+.bx b{display:block;font:600 20px Georgia,serif}
+.bx span{font-size:12px;color:var(--mute)}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+.stat-grid .bx b{font-size:22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.meta{font-size:13px;color:var(--mute);margin-bottom:10px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.task{font-size:14px;color:var(--mute);margin:0 0 8px}
+.q{font:500 22px/1.4 Georgia,"Times New Roman",serif;margin:0 0 16px;overflow-wrap:anywhere}
+input[type=text],input[type=number],input[type=file],textarea,select{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+textarea{min-height:110px}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;margin:0;border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-size:14px;color:var(--ink);background:var(--panel);cursor:pointer}
+.chip input{margin:0}
+.row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.btn{padding:11px 18px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--onacc);font:inherit;font-weight:600;cursor:pointer}
+.btn.alt{background:transparent;color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.res{margin-top:14px;padding:12px 14px;border-radius:8px}
+.res.ok{background:var(--okbg);color:var(--ok)}
+.res.no{background:var(--badbg);color:var(--bad)}
+.res p{margin:4px 0;color:var(--ink)}
+.res strong{font-family:Georgia,serif}
+.hint{color:var(--mute);font-size:14px;margin:8px 0 0;min-height:1em}
+.empty{text-align:center;padding:28px 8px}
+.empty p{color:var(--mute)}
+.small{font-size:13px;color:var(--mute)}
+.brow{display:grid;grid-template-columns:56px 1fr 96px;align-items:center;gap:8px;margin:8px 0}
+.bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.fr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal .card{max-width:420px;width:100%}
+.modal p{margin:6px 0}
+.pk{max-height:88vh;overflow:auto}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Accuracy Box</h1>
+<p class="sub">Choose the mistakes you want, fix them until they are automatic, and track your accuracy.</p>
+<nav>
+<button data-v="practice" aria-pressed="false">Practise</button>
+<button data-v="select" aria-pressed="true">Select</button>
+<button data-v="add" aria-pressed="false">Add card</button>
+<button data-v="progress" aria-pressed="false">Progress</button>
+<button data-v="files" aria-pressed="false">Files</button>
+</nav>
+<div class="boxes" id="boxes"></div>
+
+<section id="practice" class="hide">
+<div class="card" id="cardWrap"></div>
+</section>
+
+<section id="select">
+<div class="card">
+<h3>Your current book, unit and lesson</h3>
+<p class="task">Which book, unit and lesson are you working on? New cards get these tags.</p>
+<label for="sBook">Book</label>
+<select id="sBook"><option>Speakout C1-C2</option><option>Speakout B2+</option><option>General</option></select>
+<label for="sUnit">Unit</label>
+<select id="sUnit"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>General</option></select>
+<label for="sLesson">Lesson</label>
+<select id="sLesson"><option>A</option><option>B</option><option>C</option><option>D</option><option>General</option></select>
+<div class="row"><button class="btn alt" id="saveSet">Save</button></div>
+<p class="small" id="setMsg"></p>
+</div>
+<div class="card" style="margin-top:14px">
+<h3>Practise</h3>
+<p class="task">Open the selector, choose a book, unit and lesson, then start a round. Mistake types will be added later.</p>
+<div class="row"><button class="btn" id="openPk">Choose what to practise</button><button class="btn alt" id="statsBtn2">Show stats</button></div>
+</div>
+</section>
+<section id="add" class="hide">
+<div class="card">
+<p class="task">Add a mistake from today’s session. It joins Box 1.</p>
+<label for="aw">Your sentence (with the mistake)</label>
+<input type="text" id="aw">
+<label for="ac">Correct sentence</label>
+<input type="text" id="ac">
+<label for="an">Short note or hint (optional)</label>
+<input type="text" id="an">
+<label for="acat">Category</label>
+<input type="text" id="acat" list="catlist" value="Grammar">
+<label for="au">Unit</label>
+<input type="text" id="au">
+<label for="al">Lesson</label>
+<input type="text" id="al">
+<div class="row"><button class="btn" id="addBtn">Add card</button></div>
+<p class="small" id="addMsg"></p>
+</div>
+</section>
+
+<section id="progress" class="hide">
+<div class="card">
+<div class="stat-grid">
+<div class="bx"><b id="pTot">0</b><span>Practised</span></div>
+<div class="bx"><b id="pPct">0%</b><span>Correct</span></div>
+<div class="bx"><b id="pNeed">0</b><span>Needs work</span></div>
+</div>
+<h3>Box progress</h3>
+<div id="barsBox"></div>
+<div class="row"><button class="btn" id="statsBtn">Show stats</button></div>
+</div>
+<div class="card" style="margin-top:14px">
+<h3>Export progress</h3>
+<p class="task">Copy this text and keep it safe. Your browser may clear saved data, so paste it back with “Load pasted progress” to restore.</p>
+<textarea id="ex" spellcheck="false"></textarea>
+<div class="row">
+<button class="btn" id="copyBtn">Copy progress</button>
+<button class="btn alt" id="impBtn">Load pasted progress</button>
+</div>
+<p class="small" id="pMsg"></p>
+</div>
+<div class="card" style="margin-top:14px">
+<h3>Report for AI</h3>
+<p class="task">A plain-text summary of your mistakes, boxes and accuracy. Copy it and paste it into an AI chat.</p>
+<textarea id="rep" spellcheck="false"></textarea>
+<div class="row">
+<button class="btn" id="repBtn">Make report</button>
+<button class="btn alt" id="repCopy">Copy report</button>
+</div>
+<p class="small" id="rMsg"></p>
+</div>
+</section>
+
+<section id="files" class="hide">
+<div class="card">
+<h3>Import CSV files</h3>
+<p class="task">Columns: type, category, prompt, answer, note, unit, lesson, book. Unit, lesson and book are optional. Type f = fix the sentence; type g = gap (write ___ in the prompt). Separate alternative answers with |.</p>
+<label for="csvf">Choose one or more CSV files</label>
+<input type="file" id="csvf" accept=".csv,.txt" multiple>
+<label for="cname">Or paste CSV text, with a name for it</label>
+<input type="text" id="cname" placeholder="e.g. Unit 8B exercises">
+<textarea id="csv" spellcheck="false"></textarea>
+<div class="row"><button class="btn" id="csvImp">Import</button></div>
+<p class="small" id="csvMsg"></p>
+</div>
+<div class="card" style="margin-top:14px">
+<h3>AI prompt for a correct CSV</h3>
+<p class="task">Copy this prompt, paste it into an AI chat, and ask it to make your CSV file in the correct format.</p>
+<textarea id="aiPrompt" readonly spellcheck="false" style="min-height:260px">I am studying English with the book Speakout C1-C2 (also Speakout B2+). I need a CSV file for an app called Accuracy Box. Please give me the correct format and an example file.
+
+Rules:
+- First line is the header: type,category,prompt,answer,note,unit,lesson,book
+- type: f = fix the mistake (prompt is the wrong sentence, answer is the correct sentence). g = gap fill (prompt contains ___ where the missing word goes, answer is the missing word).
+- category: a short name for the mistake type, such as Third-person s, Plurals, Articles, Prepositions, Future forms, Concession, Vocabulary, Tenses, Word order.
+- unit: a number 1 to 8, or General.
+- lesson: A, B, C, D, or General.
+- book: Speakout C1-C2, Speakout B2+, or General.
+- For several correct answers, separate them with | inside the answer column.
+- Wrap any field that contains a comma in double quotes.
+- Give one row per mistake, with a short note explaining the rule.
+- Output only the CSV inside a code block, with no extra text.
+
+Please make 5 example rows for the category Future forms, unit 8, lesson B, book Speakout C1-C2, and show the header line first.</textarea>
+<div class="row"><button class="btn" id="aiCopy">Copy prompt</button></div>
+<p class="small" id="aiMsg"></p>
+</div>
+<div class="card" style="margin-top:14px">
+<h3>Your files</h3>
+<div id="fileList"></div>
+</div>
+</section>
+</main>
+
+<div id="modal" class="modal hide"><div class="card"><h3>Stats</h3><div id="modalBody"></div><div class="row"><button class="btn alt" id="mClose">Close</button></div></div></div>
+<div id="picker" class="modal hide"><div class="card pk">
+<h3>Choose what to practise</h3>
+<p class="task">Leave a group empty, or tick “All”, to include everything.</p>
+<label>Book</label>
+<div class="chips" id="fBook"></div>
+<label>Unit</label>
+<div class="chips" id="fUnit"></div>
+<label>Lesson</label>
+<div class="chips" id="fLesson"></div>
+<label>Box</label>
+<div class="chips" id="fBox"></div>
+<label for="fStat">Status</label>
+<select id="fStat">
+<option value="all">All</option>
+<option value="notPractised">Not practised</option>
+<option value="practised">Practised</option>
+<option value="wrong">Wrong at least once</option>
+<option value="needs">Needs work (box 1 or 2)</option>
+</select>
+<label class="chip" style="margin-top:12px"><input type="checkbox" id="fDue"> Only cards due now</label>
+<label for="fN">Maximum cards in this round</label>
+<input type="number" id="fN" min="1" value="20">
+<div class="row"><button class="btn" id="startBtn">Start round</button><button class="btn alt" id="pkClose">Cancel</button></div>
+<p class="small" id="selMsg"></p>
+</div></div>
+
+<datalist id="catlist"></datalist>
+
+<script>
+var BASE=[
+["s1","Third-person s","f","Technology help us a lot.","Technology helps us a lot.","Singular subject + verb needs -s."],
+["s2","Third-person s","f","He don’t pay attention to his health.","He doesn’t pay attention to his health.|He does not pay attention to his health.","he/she/it + doesn’t."],
+["s3","Third-person s","f","My friend save every penny he earns.","My friend saves every penny he earns.","Add -s after he/she/it/a singular noun."],
+["s4","Third-person s","g","Technology ___ our lives easier. (make)","makes","Technology is singular: makes."],
+["s5","Third-person s","g","She always ___ the weather forecast before work. (check)","checks","Add -s with she."],
+["p1","Plurals","f","These self-cleaning cloth are great.","These self-cleaning clothes are great.","Clothes is always plural."],
+["p2","Plurals","f","Many airplane will be replaced by air taxis.","Many airplanes will be replaced by air taxis.","Many + plural noun."],
+["p3","Plurals","f","People will be enjoying their life.","People will be enjoying their lives.","People → their lives (life/lives)."],
+["p4","Plurals","g","Scientists will find new ___ for some diseases. (cure)","cures","Cure is countable: cures."],
+["a1","Articles","g","___ weather will be sunny tomorrow.","the|The","The weather: specific, shared knowledge."],
+["a2","Articles","g","I hope ___ future will be better.","the|The","In the future / for the future."],
+["a3","Articles","g","The astronauts landed on ___ Moon.","the|The","Unique things: the Moon, the Sun, the sky."],
+["a4","Articles","g","She works as ___ engineer.","an","a/an before a vowel sound: an engineer."],
+["a5","Articles","g","He has ___ university degree.","a","University starts with a “you” sound: a university."],
+["a6","Articles","g","There is ___ shortage of electricity.","a","A shortage of + noun."],
+["a7","Articles","g","By ___ end of next year, we will have finished.","the","By the end of …"],
+["a8","Articles","f","We have a high inflation.","We have high inflation.","Inflation is uncountable: no a."],
+["a9","Articles","f","We had a meal and talked about situation.","We had a meal and talked about the situation.|We had a meal and talked about a situation.","Specific situation → the situation."],
+["r1","Prepositions","f","You can count about your salary.","You can count on your salary.","count on."],
+["r2","Prepositions","f","Technology influences on us.","Technology influences us.","influence + object, no on."],
+["r3","Prepositions","f","I went to back home.","I went back home.","back home: no to."],
+["r4","Prepositions","f","Solar panels will be installed in all over the country.","Solar panels will be installed all over the country.","all over, no in."],
+["r5","Prepositions","f","We hired someone to work on AI on the company.","We hired someone to work on AI at the company.|We hired someone to work on AI in the company.","at/in the company."],
+["r6","Prepositions","f","In next year, we will be working on a new project.","Next year, we will be working on a new project.","No in before next year."],
+["f1","Future forms","f","By 2050, people will have be working less.","By 2050, people will be working less.","Continuous in progress: will be + -ing."],
+["f2","Future forms","f","By June, I will have been completing the report.","By June, I will have completed the report.","Finished action: future perfect."],
+["f3","Future forms","g","By 2060, airplanes will have been ___ by air taxis. (replace)","replaced","Passive: will have been + past participle."],
+["f4","Future forms","g","Next year, I will have been ___ English for five years. (study)","studying","Duration: will have been + -ing."],
+["f5","Future forms","g","We think cures will have been ___ by 2040. (find)","found","Past participle of find: found."],
+["c1","Concession","g","___ though that may be, I believe the disadvantages outweigh the advantages.","true|True","True though that may be, …"],
+["c2","Concession","g","___ people choose social media, the choice isn’t really free.","even though|Even though","Even though + clause."],
+["c3","Concession","g","___, technology makes life easier, but it also poses threats.","admittedly|Admittedly","Admittedly, …, but …"],
+["v1","Vocabulary","g","The disadvantages ___ the advantages.","outweigh","outweigh = are more important than."],
+["v2","Vocabulary","g","It makes everything ___ than before. (not better)","worse","worse (not worth)."],
+["v3","Vocabulary","g","He is very ___ and saves every penny. (careful with money)","frugal","frugal = careful with money (positive)."],
+["v4","Vocabulary","g","I put some money ___ every month for the future.","aside","put aside = save."],
+["v5","Vocabulary","f","In this economical situation, I would try to be frugal.","In this economic situation, I would try to be frugal.|In the current economic situation, I would try to be frugal.","economic = about the economy; economical = cheap/efficient."],
+["v6","Vocabulary","f","Solar panels generate good power.","Solar panels generate plenty of power.|Solar panels generate a lot of power.","Natural: plenty of / a lot of power."]
+];
+var DAYS=[0,1,2,4,8],DAY=864e5;
+function nz(s){return String(s).toLowerCase().replace(/[‘’`]/g,"'").replace(/[^a-z0-9' ]/g," ").replace(/\s+/g," ").trim()}
+function load(){
+ var o=null;
+ try{var r=localStorage.getItem("abox2")||localStorage.getItem("abox1");if(r)o=JSON.parse(r)}catch(e){}
+ if(!o||typeof o.p!=="object"||!Array.isArray(o.c))o={p:{},c:[]};
+ o.alt=o.alt||{};o.u=o.u||"";o.l=o.l||"";o.hidden=o.hidden||[];o.book=String(o.book||"").replace(/^Speakout C[12].*$/,"Speakout C1-C2");
+ o.c.forEach(function(c){c.src=c.src||"Imported";c.book=String(c.book||"Speakout B2+").replace(/^Speakout C[12].*$/,"Speakout C1-C2");c.unit=String(c.unit||"General").replace(/^Unit\s*/i,"").replace(/^Unassigned$/,"General");c.lesson=String(c.lesson||"General").replace(/^\d+/,"").replace(/^Unassigned$/,"General")||"General"});
+ return o;
+}
+var S=load();
+function save(){try{localStorage.setItem("abox2",JSON.stringify(S))}catch(e){}}
+function mk(a){
+ var u="General",l="General";
+ if(a[1]==="Future forms"){u="8";l="B"}
+ if(a[1]==="Concession"){u="8";l="A"}
+ return{id:a[0],cat:a[1],type:a[2],prompt:a[3],acc:a[4].split("|"),note:a[5],src:"Built-in",book:"Speakout B2+",unit:u,lesson:l};
+}
+function cards(){return BASE.map(mk).filter(function(c){return S.hidden.indexOf(c.id)<0}).concat(S.c)}
+function pr(id){return S.p[id]||{b:1,d:0,r:0,w:0}}
+function now(){return Date.now()}
+function uniq(a){return a.filter(function(v,i){return v&&a.indexOf(v)===i}).sort()}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function checked(id){var out=[];document.querySelectorAll("#"+id+" input:checked").forEach(function(i){out.push(i.value)});return out}
+var BOOKS=["Speakout C1-C2","Speakout B2+","General"],UNITS=["1","2","3","4","5","6","7","8","General","All units"],LESSONS=["A","B","C","D","General","All lessons"];
+var queue=[],cur=null,answered=false,pending=null,rc=0,rw=0,roundOn=false,roundN=20;
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+
+function matches(c,f){
+ if(f.book.length&&f.book.indexOf(c.book)<0)return false;
+ var p=pr(c.id),t=p.r+p.w;
+ if(f.unit.length&&f.unit.indexOf(c.unit)<0)return false;
+ if(f.lesson.length&&f.lesson.indexOf(c.lesson)<0)return false;
+ if(f.cat.length&&f.cat.indexOf(c.cat)<0)return false;
+ if(f.box.length&&f.box.indexOf(String(p.b))<0)return false;
+ if(f.status==="notPractised"&&t>0)return false;
+ if(f.status==="practised"&&t===0)return false;
+ if(f.status==="wrong"&&p.w===0)return false;
+ if(f.status==="needs"&&!(t>0&&p.b<=2))return false;
+ if(f.due&&p.d>now())return false;
+ return true;
+}
+function readFilter(){var un=checked("fUnit"),ls=checked("fLesson");return{book:checked("fBook"),unit:un.indexOf("All units")>=0?[]:un,lesson:ls.indexOf("All lessons")>=0?[]:ls,cat:[],box:checked("fBox"),status:document.getElementById("fStat").value,due:document.getElementById("fDue").checked}}
+
+function summary(){
+ var s={all:0,prac:0,not:0,wrong:0,need:0,r:0,w:0};
+ cards().forEach(function(c){var p=pr(c.id),t=p.r+p.w;s.all++;s.r+=p.r;s.w+=p.w;if(t>0){s.prac++;if(p.b<=2)s.need++}else s.not++;if(p.w>0)s.wrong++});
+ s.pct=(s.r+s.w)?Math.round(s.r*100/(s.r+s.w)):0;
+ return s;
+}
+function boxCounts(){var b=[0,0,0,0,0];cards().forEach(function(c){b[pr(c.id).b-1]++});return b}
+
+function show(v){
+ document.querySelectorAll("nav button").forEach(function(x){x.setAttribute("aria-pressed",x.dataset.v===v?"true":"false")});
+ ["practice","select","add","progress","files"].forEach(function(id){document.getElementById(id).classList.toggle("hide",id!==v)});
+ refreshAll();
+}
+
+function chips(id,vals){
+ var prev=checked(id),box=document.getElementById(id);box.innerHTML="";
+ if(!vals.length){box.appendChild(el("span","small","None yet"));return}
+ vals.forEach(function(v){
+  var l=el("label","chip");var c=el("input");c.type="checkbox";c.value=v;if(prev.indexOf(v)>=0)c.checked=true;
+  l.appendChild(c);l.appendChild(document.createTextNode(" "+v));box.appendChild(l);
+ });
+}
+
+function startRound(){
+ var f=readFilter(),n=parseInt(document.getElementById("fN").value,10)||20;
+ var c=cards().filter(function(x){return matches(x,f)});
+ if(!c.length){document.getElementById("selMsg").textContent="No cards match this selection. Change it and try again.";return}
+ queue=shuffle(c).slice(0,n);rc=0;rw=0;roundOn=true;roundN=n;
+ document.getElementById("selMsg").textContent="";
+ document.getElementById("picker").classList.add("hide");show("practice");render();
+}
+
+function stats(){
+ var n=boxCounts(),h="";
+ n.forEach(function(v,i){h+='<div class="bx"><b>'+v+'</b><span>Box '+(i+1)+'</span></div>'});
+ document.getElementById("boxes").innerHTML=h;
+}
+
+function hintText(c){
+ if(c.type==="g"){var w=c.acc[0];return w.charAt(0)+" "+new Array(w.length).join("_ ")+"("+w.length+" letter"+(w.length===1?"":"s")+")"}
+ return c.note;
+}
+
+function render(){
+ stats();
+ var w=document.getElementById("cardWrap");w.innerHTML="";answered=false;pending=null;
+ if(!queue.length){
+  var d=el("div","empty");
+  if(roundOn){
+   var tot=rc+rw,pct=tot?Math.round(rc*100/tot):0;
+   d.appendChild(el("h2",null,"Round complete"));
+   d.appendChild(el("p",null,"Correct: "+rc+" · Wrong: "+rw+" · Accuracy: "+pct+"%"));
+   var again=el("button","btn","Same selection again");again.onclick=startRound;d.appendChild(again);
+  }else{
+   d.appendChild(el("h2",null,"No round running"));
+  }
+  var b=el("button",roundOn?"btn alt":"btn","Go to Select");b.onclick=function(){show("select")};d.appendChild(b);
+  w.appendChild(d);return;
+ }
+ cur=queue[0];var p=pr(cur.id);
+ var m=el("div","meta");
+ m.appendChild(el("span",null,cur.cat+" · "+cur.unit+" · "+cur.lesson));
+ m.appendChild(el("span",null,"Box "+p.b+" · "+queue.length+" left"));
+ w.appendChild(m);
+ w.appendChild(el("p","task",cur.type==="f"?"Fix the mistake. Type the correct sentence.":"Type the missing word or the whole sentence."));
+ w.appendChild(el("p","q",cur.prompt));
+ var i=el("textarea");i.id="ans";i.rows=3;i.autocapitalize="off";i.spellcheck=true;i.setAttribute("aria-label","Your answer");i.style.minHeight="84px";
+ i.onkeydown=function(e){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();check()}};
+ w.appendChild(i);
+ var hint=el("p","hint","");w.appendChild(hint);
+ var r=el("div","row");
+ var hb=el("button","btn alt","Hint");hb.onclick=function(){hint.textContent="Hint: "+hintText(cur)};r.appendChild(hb);
+ var b2=el("button","btn","Check");b2.id="chk";b2.onclick=check;r.appendChild(b2);
+ if(SR){var mic=el("button","btn alt","Dictate");mic.onclick=function(){dictate(mic)};r.appendChild(mic)}
+ w.appendChild(r);
+ var out=el("div");out.id="out";w.appendChild(out);i.focus();
+}
+
+function check(){
+ if(answered){next();return}
+ var a=document.getElementById("ans");var v=nz(a.value);if(!v)return;
+ var alt=S.alt[cur.id]||[];var hint=/\s*\([^)]*\)\s*$/;
+ var ok=cur.acc.concat(alt).some(function(x){return nz(x)===v})||(cur.type==="g"&&cur.acc.some(function(x){return nz(cur.prompt.replace("___",x).replace(hint,""))===v}));
+ var full=cur.type==="g"?cur.prompt.replace("___",cur.acc[0]).replace(/\s*\([^)]*\)\s*$/,""):cur.acc[0];
+ pending=null;if(ok)mark(true);else pending=v;
+ answered=true;
+ var o=document.getElementById("out");o.innerHTML="";
+ var d=el("div","res "+(ok?"ok":"no"));d.appendChild(el("strong",null,ok?"Correct.":"Not yet."));
+ var s=el("p");s.appendChild(document.createTextNode("Correct sentence: "));s.appendChild(el("strong",null,full));d.appendChild(s);
+ d.appendChild(el("p",null,cur.note));d.appendChild(el("p","small","Say the correct sentence out loud once."));
+ o.appendChild(d);
+ if(!ok){
+  var ob=el("button","btn alt","My answer is also correct");ob.style.marginTop="10px";
+  var fx=el("button","btn alt","Fix typing error");fx.style.cssText="margin:10px 0 0 8px";
+  ob.onclick=function(){S.alt[cur.id]=(S.alt[cur.id]||[]).concat([pending]);pending=null;mark(true);d.className="res ok";d.firstChild.textContent="Accepted. Your version is saved for this card.";ob.remove();fx.remove()};
+  fx.onclick=function(){pending=null;answered=false;o.innerHTML="";document.getElementById("chk").textContent="Check";a.focus()};
+  o.appendChild(ob);o.appendChild(fx);
+ }
+ var b=document.getElementById("chk");b.textContent="Next card";b.focus();
+}
+
+function mark(ok){
+ var p=pr(cur.id);
+ if(ok){p.b=Math.min(5,p.b+1);p.r++;p.d=now()+DAYS[p.b-1]*DAY;rc++}
+ else{p.b=1;p.w++;p.d=0;rw++;queue.push(cur)}
+ S.p[cur.id]=p;save();stats();
+}
+function next(){if(pending){mark(false);pending=null}queue.shift();answered=false;render()}
+
+function dictate(m){var a=document.getElementById("ans");try{var rec=new SR();rec.lang="en-US";rec.interimResults=false;rec.onresult=function(e){a.value=e.results[0][0].transcript};rec.onerror=function(){m.textContent="Dictation unavailable here"};rec.onend=function(){if(m.textContent==="Listening…")m.textContent="Dictate"};m.textContent="Listening…";rec.start()}catch(e){m.textContent="Dictation unavailable here"}}
+
+function showStats(){
+ var s=summary();
+ document.getElementById("modalBody").innerHTML=
+ "<p>All mistakes: <b>"+s.all+"</b></p>"+
+ "<p>Practised: <b>"+s.prac+"</b></p>"+
+ "<p>Not practised: <b>"+s.not+"</b></p>"+
+ "<p>Wrong at least once: <b>"+s.wrong+"</b></p>"+
+ "<p>Needs work (box 1 or 2): <b>"+s.need+"</b></p>"+
+ "<p>Correct answers: <b>"+s.pct+"%</b></p>";
+ document.getElementById("modal").classList.remove("hide");
+}
+
+function refreshProgress(){
+ var s=summary();
+ document.getElementById("pTot").textContent=s.prac;
+ document.getElementById("pPct").textContent=s.pct+"%";
+ document.getElementById("pNeed").textContent=s.need;
+ var b=boxCounts(),box=document.getElementById("barsBox");box.innerHTML="";
+ b.forEach(function(v,i){
+  var row=el("div","brow");row.appendChild(el("span",null,"Box "+(i+1)));
+  var bar=el("div","bar");var fill=el("i");fill.style.width=(s.all?Math.round(v*100/s.all):0)+"%";bar.appendChild(fill);
+  row.appendChild(bar);row.appendChild(el("span","small",v+" card(s)"));box.appendChild(row);
+ });
+}
+
+function fileList(){
+ var box=document.getElementById("fileList");box.innerHTML="";
+ var counts={};S.c.forEach(function(c){counts[c.src]=(counts[c.src]||0)+1});
+ var det=document.createElement("details");det.style.margin="0 0 12px";
+ var sm=el("summary",null,"Built-in cards: "+BASE.length+" total, "+S.hidden.length+" deleted");sm.style.cursor="pointer";det.appendChild(sm);
+ BASE.map(mk).forEach(function(c){
+  var hid=S.hidden.indexOf(c.id)>=0;
+  var row=el("div","fr");row.appendChild(el("span",hid?"small":null,(hid?"[deleted] ":"")+c.prompt));
+  var b=el("button","btn alt",hid?"Restore":"Delete");
+  b.onclick=function(){
+   if(hid){restoreBuiltin(c.id);return}
+   if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="Tap again";return}
+   delBuiltin(c.id);
+  };
+  row.appendChild(b);det.appendChild(row);
+ });
+ box.appendChild(det);
+ Object.keys(counts).sort().forEach(function(name){
+  var row=el("div","fr");row.appendChild(el("span",null,name+" ("+counts[name]+")"));
+  var b=el("button","btn alt","Delete file");
+  b.onclick=function(){
+   if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="Tap again to delete";return}
+   deleteFile(name);
+  };
+  row.appendChild(b);box.appendChild(row);
+ });
+ if(!Object.keys(counts).length)box.appendChild(el("p","small","No imported files yet."));
+}
+function delBuiltin(id){S.hidden.push(id);delete S.p[id];save();refreshAll();document.getElementById("csvMsg").textContent="Built-in card removed. Restore it from the list above if needed."}
+function restoreBuiltin(id){S.hidden=S.hidden.filter(function(x){return x!==id});save();refreshAll()}
+function deleteFile(name){
+ var ids=S.c.filter(function(c){return c.src===name}).map(function(c){return c.id});
+ S.c=S.c.filter(function(c){return c.src!==name});
+ ids.forEach(function(id){delete S.p[id]});
+ save();refreshAll();
+ document.getElementById("csvMsg").textContent="Deleted "+name+" and its progress.";
+}
+
+function parseCSV(t){var rows=[],r=[],f="",q=false,i,c;function end(){r.push(f);f="";if(r.some(function(x){return x.trim()}))rows.push(r);r=[]}
+for(i=0;i<t.length;i++){c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===","){r.push(f);f=""}else if(c==="\n"||c==="\r"){if(c==="\r"&&t[i+1]==="\n")i++;end()}else f+=c}
+end();return rows}
+function addRows(text,name){
+ var rows=parseCSV(text),n=0,have={};cards().forEach(function(c){have[nz(c.prompt)]=1});
+ if(rows.length&&rows[0][0].trim().toLowerCase()==="type")rows.shift();
+ rows.forEach(function(r,k){
+  if(r.length<4)return;
+  var t=r[0].trim().toLowerCase()==="g"?"g":"f",p=r[2].trim(),a=r[3].split("|").map(function(x){return x.trim()}).filter(Boolean);
+  if(!p||!a.length||have[nz(p)])return;
+  if(t==="g"&&p.indexOf("___")<0)return;
+  have[nz(p)]=1;
+  S.c.push({id:"c"+Date.now()+"_"+k+"_"+Math.floor(Math.random()*1e6),cat:(r[1]||"").trim()||"Grammar",type:t,prompt:p,acc:a,
+   note:(r[4]||"").trim()||"Say the correct sentence out loud.",src:name,
+   book:(r[7]||"").trim()||S.book||"Speakout B2+",unit:(r[5]||"").trim()||S.u||"General",lesson:(r[6]||"").trim()||S.l||"General"});
+  n++;
+ });
+ return n;
+}
+
+function makeReport(){
+ var s=summary(),L=[];
+ L.push("ACCURACY BOX REPORT");
+ L.push("Unit: "+(S.u||"not set")+" | Lesson: "+(S.l||"not set"));
+ L.push("Total cards: "+s.all+" | Practised: "+s.prac+" | Not practised: "+s.not+" | Wrong at least once: "+s.wrong+" | Needs work: "+s.need+" | Correct: "+s.pct+"%");
+ var b=boxCounts();
+ L.push("Boxes: 1="+b[0]+" 2="+b[1]+" 3="+b[2]+" 4="+b[3]+" 5="+b[4]);
+ L.push("");
+ var groups={};cards().forEach(function(c){(groups[c.cat]=groups[c.cat]||[]).push(c)});
+ Object.keys(groups).sort().forEach(function(k){
+  L.push(k.toUpperCase()+":");
+  groups[k].forEach(function(c){
+   var p=pr(c.id),t=p.r+p.w,st=t?(p.b<=2?"needs work":"practised"):"not practised";
+   var correct=c.type==="g"?c.prompt.replace("___",c.acc[0]):c.acc[0];
+   L.push("- Wrong: "+c.prompt);
+   L.push("  Correct: "+correct);
+   L.push("  Unit "+c.unit+", lesson "+c.lesson+" | Box "+p.b+" | "+p.r+" correct, "+p.w+" wrong | "+st+(c.note?" | Note: "+c.note:""));
+  });
+  L.push("");
+ });
+ L.push("Please use this report to plan practice focused on the needs-work items.");
+ return L.join("\n");
+}
+
+function refreshAll(){
+ var all=cards();
+ chips("fBook",BOOKS);chips("fUnit",UNITS);
+ chips("fLesson",LESSONS);
+ 
+ chips("fBox",["1","2","3","4","5"]);
+ var dl=document.getElementById("catlist");dl.innerHTML="";
+ uniq(all.map(function(c){return c.cat})).forEach(function(v){var o=el("option");o.value=v;dl.appendChild(o)});
+ stats();refreshProgress();fileList();
+}
+
+/* tabs and buttons */
+document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){show(b.dataset.v)}});
+document.getElementById("startBtn").onclick=startRound;
+document.getElementById("statsBtn").onclick=showStats;
+document.getElementById("statsBtn2").onclick=showStats;
+document.getElementById("mClose").onclick=function(){document.getElementById("modal").classList.add("hide")};
+document.getElementById("saveSet").onclick=function(){
+ S.book=document.getElementById("sBook").value;S.u=document.getElementById("sUnit").value;S.l=document.getElementById("sLesson").value;save();
+ document.getElementById("setMsg").textContent="Saved. New cards will be tagged "+S.book+", unit "+S.u+", lesson "+S.l+".";
+};
+document.getElementById("addBtn").onclick=function(){
+ var w=document.getElementById("aw").value.trim(),c=document.getElementById("ac").value.trim(),m=document.getElementById("addMsg");
+ var note=document.getElementById("an").value.trim(),cat=document.getElementById("acat").value.trim()||"Grammar";
+ var au=document.getElementById("au").value.trim(),al=document.getElementById("al").value.trim();
+ if(!w||!c){m.textContent="Write both sentences first.";return}
+ S.c.push({id:"c"+Date.now(),cat:cat,type:"f",prompt:w,acc:[c],note:note||"Your own mistake. Say the correct sentence out loud.",src:"Added by hand",book:S.book||"Speakout B2+",unit:au||S.u||"General",lesson:al||S.l||"General"});
+ save();["aw","ac","an","au","al"].forEach(function(i){document.getElementById(i).value=""});
+ m.textContent="Added to Box 1.";refreshAll();
+};
+document.getElementById("copyBtn").onclick=function(){
+ var t=document.getElementById("ex"),m=document.getElementById("pMsg");t.value=JSON.stringify(S);t.select();
+ try{navigator.clipboard.writeText(t.value).then(function(){m.textContent="Copied."},function(){m.textContent="Select the text and copy it."})}catch(e){m.textContent="Select the text and copy it."}
+};
+document.getElementById("impBtn").onclick=function(){
+ var m=document.getElementById("pMsg");
+ try{var o=JSON.parse(document.getElementById("ex").value);
+  if(!o||typeof o.p!=="object"||!Array.isArray(o.c))throw 0;
+  S=o;S.alt=S.alt||{};S.u=S.u||"";S.l=S.l||"";save();refreshAll();m.textContent="Progress loaded."}
+ catch(e){m.textContent="That text isn’t valid progress text. Paste the full text you copied before."}
+};
+document.getElementById("repBtn").onclick=function(){document.getElementById("rep").value=makeReport();document.getElementById("rMsg").textContent="Report ready. Copy it to use with AI."};
+document.getElementById("repCopy").onclick=function(){
+ var t=document.getElementById("rep"),m=document.getElementById("rMsg");if(!t.value)t.value=makeReport();t.select();
+ try{navigator.clipboard.writeText(t.value).then(function(){m.textContent="Copied."},function(){m.textContent="Select the text and copy it."})}catch(e){m.textContent="Select the text and copy it."}
+};
+document.getElementById("csvImp").onclick=function(){
+ var m=document.getElementById("csvMsg"),pasted=document.getElementById("csv").value,list=[].slice.call(document.getElementById("csvf").files),total=0,done=0;
+ if(!pasted.trim()&&!list.length){m.textContent="Choose one or more files, or paste CSV text.";return}
+ if(pasted.trim())total+=addRows(pasted,document.getElementById("cname").value.trim()||"Pasted file");
+ function step(){
+  if(done>=list.length){
+   save();refreshAll();
+   m.textContent=total+" new card(s) added."+(total?"":" Check the columns: type, category, prompt, answer, note, unit, lesson.");
+   document.getElementById("csv").value="";document.getElementById("csvf").value="";return;
+  }
+  var f=list[done++],rd=new FileReader();
+  rd.onload=function(){total+=addRows(rd.result,f.name.replace(/\.[^.]+$/,""));step()};
+  rd.onerror=function(){step()};
+  rd.readAsText(f);
+ }
+ step();
+};
+
+document.getElementById("aiCopy").onclick=function(){
+ var t=document.getElementById("aiPrompt"),m=document.getElementById("aiMsg");t.select();
+ try{navigator.clipboard.writeText(t.value).then(function(){m.textContent="Copied. Paste it into your AI chat."},function(){m.textContent="Select the text and copy it."})}catch(e){m.textContent="Select the text and copy it."}
+};
+document.getElementById("sBook").value=S.book||"Speakout B2+";
+document.getElementById("sUnit").value=S.u||"General";document.getElementById("sLesson").value=S.l||"General";
+refreshAll();
+document.getElementById("openPk").onclick=function(){document.getElementById("picker").classList.remove("hide")};
+document.getElementById("pkClose").onclick=function(){document.getElementById("picker").classList.add("hide")};
+show("select");
+</script>
+</body>
+</html>
